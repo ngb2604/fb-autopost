@@ -164,6 +164,21 @@ label.switch {
 .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
 .row .btn { flex: 1; }
 
+/* Bài đăng mẫu: nhiều ô riêng để AI học nhiều phong cách */
+.sample-block { display: grid; gap: 8px; }
+.sample-list { display: grid; gap: 12px; }
+.sample-item {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+  background: var(--surface);
+}
+.sample-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sample-head label { margin: 0; font-size: 0.9rem; }
+.sample-head .btn { flex: none; }
+
 /* ---------------- Toolbar / chip ---------------- */
 .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }

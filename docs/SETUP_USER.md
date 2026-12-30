@@ -262,7 +262,7 @@ Sau khi sửa, commit và push — Cloudflare Pages sẽ tự deploy lại.
    - **Cài đặt** — số bài/ngày, khung giờ, dùng lại ảnh sau bao nhiêu ngày,
      **Tự động phân loại ảnh bằng AI**, đổi mật khẩu, tạm dừng toàn bộ.
    - **Lịch sử** — log các lần chạy và lỗi.
-5. Vào **Cài đặt** → điền thông tin shop, 2–3 bài mẫu, số bài/ngày → **Lưu cài đặt**.
+5. Vào **Cài đặt** → điền thông tin shop, ít nhất 2 bài mẫu (mỗi bài một ô; có thể bấm **+ Thêm bài mẫu** để thêm tối đa 10 bài), số bài/ngày → **Lưu cài đặt**.
 
 ---
 

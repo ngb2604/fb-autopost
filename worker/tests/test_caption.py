@@ -90,6 +90,18 @@ def test_prompt_co_du_thong_tin_shop_va_bai_mau():
     assert "KHÔNG bịa giá" in p
 
 
+def test_prompt_nhan_nhieu_bai_mau_de_da_dang():
+    p = build_prompt(
+        tone="thân thiện",
+        shop_info="Shop A",
+        sample_posts=["Bài mẫu 1", "Bài mẫu 2", "Bài mẫu 3"],
+        recent_captions=None,
+    )
+    assert "Bài mẫu 1" in p and "Bài mẫu 2" in p and "Bài mẫu 3" in p
+    assert "Bài mẫu 1\n---\nBài mẫu 2\n---\nBài mẫu 3" in p
+    assert "nhiều bài mẫu" in p and "đa dạng" in p
+
+
 def test_prompt_co_phan_loai_va_kieu_bai():
     p = build_prompt(
         tone="thân thiện",

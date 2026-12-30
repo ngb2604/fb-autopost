@@ -256,6 +256,74 @@ async function redeemInvite(code) {
 /* Settings                                                            */
 /* ------------------------------------------------------------------ */
 
+const MIN_SAMPLE_POSTS = 2;
+const MAX_SAMPLE_POSTS = 10;
+
+function renumberSamplePosts() {
+  const list = $("sample-posts-list");
+  if (!list) return;
+  const items = [...list.querySelectorAll("[data-sample-item]")];
+  items.forEach((item, i) => {
+    const label = item.querySelector("[data-sample-label]");
+    if (label) label.textContent = `Bài mẫu ${i + 1}`;
+    const btn = item.querySelector("[data-remove-sample]");
+    if (btn) {
+      const canRemove = items.length > MIN_SAMPLE_POSTS;
+      btn.hidden = !canRemove;
+      btn.disabled = !canRemove;
+    }
+  });
+  const addBtn = $("add-sample-btn");
+  if (addBtn) addBtn.hidden = items.length >= MAX_SAMPLE_POSTS;
+}
+
+function addSamplePostField(value = "") {
+  const list = $("sample-posts-list");
+  if (!list || list.querySelectorAll("[data-sample-item]").length >= MAX_SAMPLE_POSTS) {
+    return null;
+  }
+  const item = document.createElement("div");
+  item.className = "sample-item";
+  item.dataset.sampleItem = "";
+
+  const head = document.createElement("div");
+  head.className = "sample-head";
+  const label = document.createElement("label");
+  label.dataset.sampleLabel = "";
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "btn ghost small";
+  remove.dataset.removeSample = "";
+  remove.textContent = "Xóa";
+  head.append(label, remove);
+
+  const textarea = document.createElement("textarea");
+  textarea.rows = 5;
+  textarea.dataset.samplePost = "";
+  textarea.placeholder = "Dán một bài đăng mẫu (giữ nguyên xuống dòng, emoji…)";
+  textarea.value = value || "";
+
+  item.append(head, textarea);
+  list.append(item);
+  renumberSamplePosts();
+  return textarea;
+}
+
+function fillSamplePosts(samples) {
+  const list = $("sample-posts-list");
+  if (!list) return;
+  list.innerHTML = "";
+  const values = (Array.isArray(samples) ? samples : []).map((x) => String(x ?? ""));
+  while (values.length < MIN_SAMPLE_POSTS) values.push("");
+  values.slice(0, MAX_SAMPLE_POSTS).forEach((value) => addSamplePostField(value));
+}
+
+function collectSamplePosts() {
+  return [...document.querySelectorAll("#sample-posts-list [data-sample-post]")]
+    .map((el) => el.value.trim())
+    .filter(Boolean);
+}
+
 async function loadSettings() {
   const { data, error } = await sb.from("settings").select("*").limit(1).maybeSingle();
   if (error) throw error;
@@ -284,7 +352,7 @@ function fillSettingsForm(s) {
   $("classify_per_run").value = s.classify_per_run ?? 10;
   $("tone").value = s.tone ?? "";
   $("shop_info").value = s.shop_info ?? "";
-  $("sample_posts").value = (s.sample_posts || []).join("\n\n");
+  fillSamplePosts(s.sample_posts || []);
   $("default_hashtags").value = (s.default_hashtags || []).join(", ");
   $("require_approval").checked = !!s.require_approval;
   $("paused").checked = !!s.paused;
@@ -303,7 +371,7 @@ async function saveSettings(event) {
     classify_per_run: Math.max(1, Math.min(50, +$("classify_per_run").value || 10)),
     tone: $("tone").value.trim(),
     shop_info: $("shop_info").value.trim(),
-    sample_posts: parseList($("sample_posts").value, "\n\n").map((x) => x.trim()),
+    sample_posts: collectSamplePosts(),
     default_hashtags: parseList($("default_hashtags").value),
     require_approval: $("require_approval").checked,
     paused: $("paused").checked,
@@ -1210,6 +1278,18 @@ function bindEvents() {
 
   // --- cài đặt
   $("settings-form").addEventListener("submit", saveSettings);
+  $("add-sample-btn").addEventListener("click", () => {
+    const textarea = addSamplePostField();
+    if (textarea) textarea.focus();
+  });
+  $("sample-posts-list").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-remove-sample]");
+    if (!btn) return;
+    const items = $("sample-posts-list").querySelectorAll("[data-sample-item]");
+    if (items.length <= MIN_SAMPLE_POSTS) return;
+    btn.closest("[data-sample-item]")?.remove();
+    renumberSamplePosts();
+  });
   $("posts_per_day").addEventListener("input", (e) => {
     $("ppd-out").textContent = e.target.value;
   });

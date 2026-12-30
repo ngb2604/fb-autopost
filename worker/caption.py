@@ -119,7 +119,7 @@ Quy tắc nội dung:
 - Viết bằng tiếng Việt, giọng: {tone}.
 - Bám sát thông tin shop sau (nếu có): {shop_info}
 - Dòng "💼 Địa chỉ:" BẮT BUỘC ghi đúng địa chỉ trong thông tin shop, không tự thêm/bớt hay dùng địa chỉ khác.
-- Học giọng văn từ các bài mẫu (không chép nguyên văn): {sample_posts}
+- Học giọng văn, cách xưng hô, cách mở bài và kết bài từ tất cả bài mẫu (không chép nguyên văn); nếu có nhiều bài mẫu, kết hợp linh hoạt để mỗi bài có cách diễn đạt đa dạng, không lặp: {sample_posts}
 - Phân loại mặt hàng của ảnh này: {category}
 - Ghi chú của shop cho loại hàng này (nếu có): {category_hint}
 - Kiểu bài đăng: {style_hint}
