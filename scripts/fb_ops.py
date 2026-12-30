@@ -62,7 +62,7 @@ def diagnose_page(version: str, page_id: str, token: str) -> int:
     fields = (
         "id,name,link,username,is_published,is_permanently_closed,"
         "fan_count,followers_count,category,can_post,verification_status,"
-        "has_transitioned_to_new_page_experience,tasks,phone,website"
+        "has_transitioned_to_new_page_experience,phone,website"
     )
     data = _get(f"{version}/{page_id}", {"fields": fields}, token)
     for key, value in data.items():
