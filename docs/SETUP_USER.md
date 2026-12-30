@@ -85,7 +85,10 @@ Làm đúng thứ tự dưới đây. Mỗi bước có **kết quả cần ghi 
 
 ### 3.2 Thêm quyền cần thiết
 1. Trong app → **App settings → Basic**: ghi lại **App ID** và **App secret** (để dự phòng).
-2. Đảm bảo app đang ở **Development mode** (công tắc trên cùng, không cần bật Live).
+2. Lúc cài đặt/lấy token có thể để app ở **Development mode** (công tắc trên cùng).
+   > ⚠️ **Bắt buộc bật Live trước khi dùng thật:** ở Development mode, bài do app đăng
+   > chỉ tài khoản có role trên app (admin/developer/tester) nhìn thấy; tài khoản khác
+   > và khách vãng lai **không thấy**, nên bài không có tương tác. Xem bước 3.5.
 3. Menu **Use cases** → tìm **Manage everything on your Page** (hoặc **Facebook Page management**) → **Customize**.
 4. Trong phần permissions, bấm **Add** cho 3 quyền:
    - `pages_manage_posts`
@@ -121,6 +124,18 @@ Script sẽ: đổi token 1 giờ → token **60 ngày** → gọi `/me/accounts
 
 > ✅ Kết quả đúng (đã kiểm tra thực tế): **Page token hết hạn: không hết hạn** — bot chạy vĩnh viễn,
 > không phải gia hạn định kỳ. Chỉ khi bạn đổi mật khẩu Facebook hoặc gỡ quyền của app thì mới cần làm lại.
+
+### 3.5 Bật Live để bài đăng công khai (bắt buộc)
+1. Vào <https://developers.facebook.com/apps> → chọn app **Auto Post Page**.
+2. Mở **Publish → Go live** (hoặc công tắc **App Mode** trên thanh trên cùng → **Live**).
+3. Làm hết các mục trong checklist hiện ra (thường là Privacy Policy URL, icon, category,
+   data deletion). Nếu app chỉ đăng lên Page của chính bạn thì không cần quyền Advanced Access
+   cho người khác, nhưng vẫn phải bấm **Go live / Publish**.
+4. Nếu không thấy nút Go live hoặc bị chặn: chụp màn hình trang **Publish** gửi lại để xem
+   đang thiếu mục nào (một số app mới yêu cầu xác minh doanh nghiệp trước khi publish).
+5. Kiểm tra: mở trang Page bằng trình duyệt ẩn danh hoặc tài khoản Facebook khác — phải thấy
+   bài của bot. Theo Meta, bài đã tạo trong Development mode sẽ tự hiện công khai khi app
+   chuyển sang Live (có thể chờ vài phút); nếu chưa thấy, đăng thử 1 bài mới rồi kiểm tra lại.
 
 ---
 
