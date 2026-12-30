@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<title>Chính sách quyền riêng tư - AutoPost</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#111827" />
+<style>
+  :root { color-scheme: light dark; --bg:#f8fafc; --surface:#fff; --text:#0f172a; --muted:#64748b; --border:#e2e8f0; --primary:#2563eb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0b1220; --surface:#111a2b; --text:#e8eefb; --muted:#93a3bd; --border:#22304d; --primary:#60a5fa; } }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px 16px; background:var(--bg); color:var(--text); font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  main { max-width:760px; margin:0 auto; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:clamp(20px,4vw,36px); }
+  .brand { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+  .brand img { width:48px; height:48px; border-radius:12px; }
+  h1 { font-size:clamp(22px,4vw,30px); line-height:1.25; margin:0; }
+  h2 { font-size:19px; margin:28px 0 8px; }
+  p, li { color:var(--text); }
+  .muted { color:var(--muted); font-size:14px; }
+  ul { padding-left:22px; }
+  a { color:var(--primary); }
+  footer { margin-top:28px; padding-top:16px; border-top:1px solid var(--border); }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <img src="icons/icon-192.png" alt="AutoPost" />
+    <div>
+      <h1>Chính sách quyền riêng tư</h1>
+      <div class="muted">Ứng dụng AutoPost · Cập nhật lần cuối: 30/12/2026</div>
+    </div>
+  </div>
+
+  <p>Ứng dụng <strong>AutoPost</strong> (Facebook App ID <code>1176459851983129</code>) là công cụ quản trị nội bộ giúp chủ sở hữu chuẩn bị và đăng bài tự động lên Facebook Page <strong>“Mua Bán - Thanh Lý Đồ Cũ Tại Hà Nội”</strong> (Page ID <code>779128505447030</code>) do chính chủ sở hữu quản lý.</p>
+
+  <h2>1. Dữ liệu chúng tôi thu thập và lưu trữ</h2>
+  <ul>
+    <li><strong>Thông tin tài khoản quản trị:</strong> địa chỉ email và mật khẩu đã mã hóa khi bạn đăng ký/đăng nhập ứng dụng AutoPost.</li>
+    <li><strong>Nội dung bạn tải lên:</strong> ảnh sản phẩm, mô tả, danh mục, lịch đăng và các cài đặt bài viết.</li>
+    <li><strong>Quyền truy cập Facebook:</strong> mã truy cập Page (Page access token), Page ID và tên Page để ứng dụng có thể đăng bài thay mặt Page. Ứng dụng không đọc tin nhắn riêng, danh sách bạn bè hay dữ liệu cá nhân khác của bạn.</li>
+    <li><strong>Nhật ký đăng bài:</strong> trạng thái đăng, thời gian đăng và mã bài viết trên Facebook để theo dõi và tránh đăng trùng.</li>
+  </ul>
+
+  <h2>2. Mục đích sử dụng</h2>
+  <p>Dữ liệu chỉ được dùng để vận hành ứng dụng, tạo caption bằng AI, lên lịch và đăng nội dung lên Page đã được chủ sở hữu ủy quyền. Chúng tôi <strong>không bán, không cho thuê và không chia sẻ dữ liệu</strong> cho bên thứ ba vì mục đích quảng cáo.</p>
+
+  <h2>3. Các dịch vụ hỗ trợ</h2>
+  <ul>
+    <li><strong>Supabase:</strong> lưu trữ dữ liệu ứng dụng và xác thực tài khoản quản trị.</li>
+    <li><strong>Cloudflare Pages:</strong> hiển thị giao diện ứng dụng.</li>
+    <li><strong>GitHub Actions / GitHub Secrets:</strong> chạy tác vụ đăng bài theo lịch và bảo vệ mã truy cập Facebook.</li>
+    <li><strong>Google Gemini API:</strong> nội dung văn bản và ảnh do quản trị viên tải lên có thể được gửi tới Gemini để soạn caption; vui lòng không tải ảnh có mặt khách hàng hoặc thông tin cá nhân nhạy cảm.</li>
+  </ul>
+
+  <h2>4. Lưu trữ và bảo mật</h2>
+  <p>Mã truy cập Facebook được lưu trong GitHub Secrets và không hiển thị công khai. Dữ liệu được lưu trong thời gian tài khoản còn sử dụng ứng dụng. Bạn có thể yêu cầu xóa dữ liệu bất cứ lúc nào theo hướng dẫn tại <a href="data-deletion.html">trang xóa dữ liệu</a>.</p>
+
+  <h2>5. Quyền của bạn</h2>
+  <ul>
+    <li>Truy cập, chỉnh sửa hoặc yêu cầu xóa dữ liệu cá nhân của bạn.</li>
+    <li>Gỡ quyền ứng dụng khỏi Facebook bất cứ lúc nào trong <em>Cài đặt &amp; quyền riêng tư → Cài đặt → Ứng dụng và trang web</em>.</li>
+    <li>Liên hệ với chúng tôi để được hỗ trợ.</li>
+  </ul>
+
+  <h2>6. Trẻ em</h2>
+  <p>Ứng dụng không dành cho người dưới 13 tuổi và chúng tôi không cố ý thu thập dữ liệu của trẻ em.</p>
+
+  <h2>7. Thay đổi chính sách</h2>
+  <p>Chính sách này có thể được cập nhật khi ứng dụng thay đổi tính năng. Phiên bản mới sẽ được đăng tại trang này kèm ngày cập nhật.</p>
+
+  <h2>8. Liên hệ</h2>
+  <p>Email: <a href="mailto:ngb2604@gmail.com">ngb2604@gmail.com</a></p>
+
+  <footer class="muted">
+    <a href="data-deletion.html">Hướng dẫn xóa dữ liệu</a> · <a href="./">Mở ứng dụng AutoPost</a>
+  </footer>
+</main>
+</body>
+</html>
