@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "list = bài hẹn giờ, page = thông tin Page, posts = bài trên Page, feed = feed công khai, post = chi tiết 1 bài, delete = xóa"
+        description: "list = bài hẹn giờ, page = thông tin Page, posts = bài trên Page, feed = feed công khai, post = chi tiết 1 bài, edit = sửa caption, delete = xóa"
         type: choice
         options:
           - list
@@ -13,10 +13,16 @@ on:
           - posts
           - feed
           - post
+          - edit
           - delete
         default: list
       post_id:
-        description: "ID bài (dùng cho action=post hoặc delete)"
+        description: "ID bài (dùng cho action=post, edit hoặc delete)"
+        type: string
+        required: false
+        default: ""
+      message_b64:
+        description: "Caption mới dạng base64 UTF-8 (chỉ dùng cho action=edit)"
         type: string
         required: false
         default: ""
@@ -44,4 +50,4 @@ jobs:
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
           FB_GRAPH_VERSION: ${{ vars.FB_GRAPH_VERSION || 'v26.0' }}
         run: |
-          python scripts/fb_ops.py --action "${{ inputs.action }}" --post-id "${{ inputs.post_id }}"
+          python scripts/fb_ops.py --action "${{ inputs.action }}" --post-id "${{ inputs.post_id }}" --message-b64 "${{ inputs.message_b64 }}"

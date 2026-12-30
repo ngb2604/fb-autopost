@@ -10,10 +10,12 @@ from PIL import Image
 from worker.caption import (
     CaptionError,
     build_prompt,
+    enforce_shop_address,
     needs_manual_review,
     normalize_hashtags,
     parse_caption_json,
     prepare_image,
+    shop_address,
 )
 
 GOOD = """
@@ -135,6 +137,41 @@ def test_caption_duoc_chuan_hoa_xuong_dong():
         '"hashtags":[],"confidence":0.9,"warnings":[],"product_type":""}'
     )
     assert parse_caption_json(raw)["caption"] == "Dòng 1\nDòng 2\nDòng 3"
+
+
+def test_shop_address_lay_tu_dong_kho():
+    assert shop_address("Kho: 34B Đại Từ, Hà Nội\nZalo/Hotline: 0973807223") == "34B Đại Từ, Hà Nội"
+    assert shop_address("Shop A, 0912") == ""
+
+
+def test_enforce_shop_address_thay_dia_chi_cu():
+    caption = "\n".join(
+        [
+            "🔥 GHẾ VĂN PHÒNG THANH LÝ 🔥",
+            "💥 Ghé kho xem ngay!",
+            "✅ Hàng còn đẹp.",
+            "💼 Địa chỉ: Kho 34b Đại Từ",
+            "📍 Zalo/Hotline: 0973807223",
+            "👉 LIÊN HỆ NGAY!",
+        ]
+    )
+    out = enforce_shop_address(caption, "Kho: 34B Đại Từ, Hà Nội\nZalo/Hotline: 0973807223")
+    assert "💼 Địa chỉ: 34B Đại Từ, Hà Nội" in out
+    assert "34b Đại Từ" not in out
+    assert out.count("💼 Địa chỉ:") == 1
+
+
+def test_enforce_shop_address_chen_neu_thieu():
+    caption = "🔥 TIÊU ĐỀ 🔥\n💥 Mở bài\n✅ Đặc điểm\n📍 Zalo/Hotline: 0973807223\n👉 LIÊN HỆ NGAY!"
+    out = enforce_shop_address(caption, "Kho: 34B Đại Từ, Hà Nội")
+    lines = out.splitlines()
+    assert "💼 Địa chỉ: 34B Đại Từ, Hà Nội" in lines
+    assert lines.index("💼 Địa chỉ: 34B Đại Từ, Hà Nội") == 3
+
+
+def test_enforce_shop_address_giu_nguyen_khi_khong_co_dia_chi():
+    caption = "🔥 TIÊU ĐỀ 🔥\n💼 Địa chỉ: chỗ cũ"
+    assert enforce_shop_address(caption, "Shop A, 0912") == caption
 
 
 def test_prepare_image_resize_va_xoay():

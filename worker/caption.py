@@ -118,6 +118,7 @@ Quy tắc trình bày:
 Quy tắc nội dung:
 - Viết bằng tiếng Việt, giọng: {tone}.
 - Bám sát thông tin shop sau (nếu có): {shop_info}
+- Dòng "💼 Địa chỉ:" BẮT BUỘC ghi đúng địa chỉ trong thông tin shop, không tự thêm/bớt hay dùng địa chỉ khác.
 - Học giọng văn từ các bài mẫu (không chép nguyên văn): {sample_posts}
 - Phân loại mặt hàng của ảnh này: {category}
 - Ghi chú của shop cho loại hàng này (nếu có): {category_hint}
@@ -256,6 +257,49 @@ def parse_caption_json(text: str, defaults: list[str] | None = None) -> dict[str
     }
 
 
+def shop_address(shop_info: str) -> str:
+    """Lấy địa chỉ từ dòng 'Kho:' / 'Địa chỉ:' trong thông tin shop."""
+    for raw in (shop_info or "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        match = re.match(
+            r"^(?:kho|địa\s*chỉ|dia\s*chi)\s*[:\-–]\s*(.+)$",
+            line,
+            flags=re.IGNORECASE,
+        )
+        if match:
+            return match.group(1).strip()
+    return ""
+
+
+def enforce_shop_address(caption: str, shop_info: str) -> str:
+    """Ép dòng địa chỉ trong caption luôn đúng với địa chỉ trong shop_info."""
+    address = shop_address(shop_info)
+    if not address:
+        return caption
+    lines = [line.rstrip() for line in caption.split("\n")]
+    address_line = f"💼 Địa chỉ: {address}"
+    for i, line in enumerate(lines):
+        if re.match(r"^\s*(?:💼\s*)?(?:địa\s*chỉ|dia\s*chi)\s*:", line, flags=re.IGNORECASE):
+            lines[i] = address_line
+            break
+    else:
+        insert_at = len(lines)
+        for i, line in enumerate(lines):
+            low = line.lower()
+            if line.lstrip().startswith("📍") or "hotline" in low or "zalo" in low:
+                insert_at = i
+                break
+        else:
+            for i, line in enumerate(lines):
+                if line.lstrip().startswith("👉"):
+                    insert_at = i
+                    break
+        lines.insert(insert_at, address_line)
+    return "\n".join(lines)
+
+
 SERIOUS_WARNING_KEYWORDS = ("mờ", "không rõ", "che khuất", "nghi ngờ", "nhiều sản phẩm", "không thấy ảnh")
 
 
@@ -387,6 +431,7 @@ def generate_caption(
             try:
                 text = _call_gemini(api_key=api_key, model=candidate, prompt=prompt, images=images)
                 result = parse_caption_json(text, defaults=hashtag_defaults)
+                result["caption"] = enforce_shop_address(result["caption"], shop_info)
                 if candidate != model:
                     log.warning("Đã dùng model dự phòng: %s", candidate)
                 return result

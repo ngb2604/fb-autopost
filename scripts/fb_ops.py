@@ -11,6 +11,7 @@ Ví dụ:
 from __future__ import annotations
 
 import argparse
+import base64
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -34,6 +35,15 @@ def _get(path: str, params: dict, token: str) -> dict:
 def _delete(path: str, token: str) -> dict:
     with httpx.Client(timeout=60) as client:
         r = client.delete(f"{GRAPH}/{path}", params={"access_token": token})
+    data = r.json() if r.content else {}
+    if r.status_code >= 400:
+        raise SystemExit(f"Graph API lỗi {r.status_code}: {data}")
+    return data
+
+
+def _edit_message(path: str, message: str, token: str) -> dict:
+    with httpx.Client(timeout=60) as client:
+        r = client.post(f"{GRAPH}/{path}", data={"message": message, "access_token": token})
     data = r.json() if r.content else {}
     if r.status_code >= 400:
         raise SystemExit(f"Graph API lỗi {r.status_code}: {data}")
@@ -133,10 +143,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--action",
-        choices=["list", "delete", "page", "posts", "feed", "post"],
+        choices=["list", "delete", "edit", "page", "posts", "feed", "post"],
         default="list",
     )
     parser.add_argument("--post-id", default="")
+    parser.add_argument("--message-b64", default="")
     args = parser.parse_args()
 
     page_id = (os.getenv("FB_PAGE_ID") or "").strip()
@@ -160,6 +171,13 @@ def main() -> int:
             raise SystemExit("Thiếu --post-id")
         res = _delete(f"{version}/{args.post_id}", token)
         print(f"Đã xóa {args.post_id}: {res}")
+        return 0
+    if args.action == "edit":
+        if not args.post_id or not args.message_b64:
+            raise SystemExit("Thiếu --post-id hoặc --message-b64")
+        message = base64.b64decode(args.message_b64).decode("utf-8")
+        res = _edit_message(f"{version}/{args.post_id}", message, token)
+        print(f"Đã sửa caption {args.post_id}: {res}")
         return 0
 
     data = _get(
