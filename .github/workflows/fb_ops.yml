@@ -5,14 +5,18 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "list = xem bài đang hẹn giờ, delete = xóa 1 bài"
+        description: "list = bài hẹn giờ, page = thông tin Page, posts = bài trên Page, feed = feed công khai, post = chi tiết 1 bài, delete = xóa"
         type: choice
         options:
           - list
+          - page
+          - posts
+          - feed
+          - post
           - delete
         default: list
       post_id:
-        description: "ID bài cần xóa (chỉ dùng khi action=delete)"
+        description: "ID bài (dùng cho action=post hoặc delete)"
         type: string
         required: false
         default: ""

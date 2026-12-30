@@ -58,9 +58,84 @@ def fmt_ts(value) -> str:
     return dt.astimezone(VN).strftime("%d/%m/%Y %H:%M")
 
 
+def diagnose_page(version: str, page_id: str, token: str) -> int:
+    fields = (
+        "id,name,link,username,is_published,is_permanently_closed,"
+        "fan_count,followers_count,category,can_post,verification_status,"
+        "has_transitioned_to_new_page_experience,tasks,phone,website"
+    )
+    data = _get(f"{version}/{page_id}", {"fields": fields}, token)
+    for key, value in data.items():
+        print(f"{key}: {value}")
+    return 0
+
+
+def _print_post(post: dict) -> None:
+    print(
+        f"- {post.get('id')} | {fmt_ts(post.get('created_time'))} | "
+        f"published={post.get('is_published')} | hidden={post.get('is_hidden')} | "
+        f"privacy={post.get('privacy')} | {post.get('permalink_url')}\n"
+        f"  {((post.get('message') or '').splitlines() or [''])[0][:90]}"
+    )
+
+
+def diagnose_posts(version: str, page_id: str, token: str, limit: int = 10) -> int:
+    fields = (
+        "id,message,created_time,is_published,is_hidden,is_expired,privacy,"
+        "permalink_url,status_type,shares,reactions.summary(total_count),"
+        "comments.summary(total_count),attachments{subattachments}"
+    )
+    data = _get(
+        f"{version}/{page_id}/posts",
+        {"fields": fields, "limit": limit},
+        token,
+    )
+    posts = data.get("data") or []
+    print(f"Bài trên Page (mới nhất): {len(posts)}")
+    for post in posts:
+        _print_post(post)
+        if post.get("attachments"):
+            print(f"  ảnh: {photo_count(post)}")
+    return 0
+
+
+def diagnose_feed(version: str, page_id: str, token: str, limit: int = 10) -> int:
+    fields = (
+        "id,message,created_time,is_published,is_hidden,privacy,"
+        "permalink_url,shares,reactions.summary(total_count),"
+        "comments.summary(total_count)"
+    )
+    data = _get(f"{version}/{page_id}/feed", {"fields": fields, "limit": limit}, token)
+    posts = data.get("data") or []
+    print(f"Feed công khai của Page: {len(posts)}")
+    for post in posts:
+        _print_post(post)
+    return 0
+
+
+def diagnose_post(version: str, post_id: str, token: str) -> int:
+    fields = (
+        "id,message,created_time,is_published,is_hidden,is_expired,privacy,"
+        "permalink_url,status_type,targeting,feed_targeting,shares,"
+        "reactions.summary(total_count),comments.summary(total_count),"
+        "attachments{subattachments}"
+    )
+    data = _get(f"{version}/{post_id}", {"fields": fields}, token)
+    for key, value in data.items():
+        if key == "attachments":
+            print(f"attachments: {photo_count(data)} ảnh")
+        else:
+            print(f"{key}: {value}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--action", choices=["list", "delete"], default="list")
+    parser.add_argument(
+        "--action",
+        choices=["list", "delete", "page", "posts", "feed", "post"],
+        default="list",
+    )
     parser.add_argument("--post-id", default="")
     args = parser.parse_args()
 
@@ -70,6 +145,16 @@ def main() -> int:
     if not page_id or not token:
         raise SystemExit("Thiếu FB_PAGE_ID / FB_PAGE_ACCESS_TOKEN")
 
+    if args.action == "page":
+        return diagnose_page(version, page_id, token)
+    if args.action == "posts":
+        return diagnose_posts(version, page_id, token)
+    if args.action == "feed":
+        return diagnose_feed(version, page_id, token)
+    if args.action == "post":
+        if not args.post_id:
+            raise SystemExit("Thiếu --post-id")
+        return diagnose_post(version, args.post_id, token)
     if args.action == "delete":
         if not args.post_id:
             raise SystemExit("Thiếu --post-id")
