@@ -342,8 +342,8 @@ async function loadSettings() {
 }
 
 function fillSettingsForm(s) {
-  $("posts_per_day").value = s.posts_per_day ?? 3;
-  $("ppd-out").textContent = s.posts_per_day ?? 3;
+  $("posts_per_day").value = s.posts_per_day ?? 2;
+  $("ppd-out").textContent = s.posts_per_day ?? 2;
   $("time_windows").value = (s.time_windows || []).join(", ");
   $("jitter_minutes").value = s.jitter_minutes ?? 10;
   $("reuse_days").value = s.reuse_days ?? 14;
@@ -362,7 +362,7 @@ function fillSettingsForm(s) {
 async function saveSettings(event) {
   event.preventDefault();
   const payload = {
-    posts_per_day: Math.max(1, Math.min(10, +$("posts_per_day").value || 3)),
+    posts_per_day: Math.max(1, Math.min(10, +$("posts_per_day").value || 2)),
     time_windows: parseWindows($("time_windows").value),
     jitter_minutes: Math.max(0, Math.min(60, +$("jitter_minutes").value || 0)),
     reuse_days: Math.max(0, Math.min(365, +$("reuse_days").value || 0)),

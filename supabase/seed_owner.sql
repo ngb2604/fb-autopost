@@ -43,7 +43,7 @@ Zalo/Alo: 0973807223 - Hỗ trợ gọi xe chở tận nơi!$txt$;
     tone, shop_info, sample_posts, default_hashtags, retention_days, paused
   )
   values (
-    v_owner, 3, '["09:00","12:00","20:00"]'::jsonb, 10, false,
+    v_owner, 2, '["12:00","20:30"]'::jsonb, 10, false,
     'thân thiện, tự nhiên, ngắn gọn, kiểu người bán hàng thật thà',
     v_shop, array[v_post1, v_post2],
     array['#thanhlydocu', '#dogocu', '#vanphong', '#hanoi'],

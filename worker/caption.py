@@ -13,6 +13,7 @@ import base64
 import io
 import json
 import logging
+import random
 import re
 import time
 import unicodedata
@@ -91,51 +92,57 @@ def prepare_image(raw: bytes, max_edge: int = MAX_EDGE) -> bytes:
 # Prompt
 # ---------------------------------------------------------------------------
 
-SYSTEM_PROMPT = """Bạn là nhân viên viết bài bán hàng cho một Facebook Page thanh lý đồ cũ tại Hà Nội.
-Nhiệm vụ: xem (các) ảnh sản phẩm và viết MỘT bài đăng hoàn chỉnh theo đúng bố cục mẫu.
+SYSTEM_PROMPT = """Bạn là cây viết nội dung Facebook cho một Page thanh lý đồ cũ tại Hà Nội.
+Nhiệm vụ: xem (các) ảnh sản phẩm và viết MỘT caption tiếng Việt tự nhiên, sáng tạo, khác hẳn các bài gần đây.
 
-BỐ CỤC BẮT BUỘC — mỗi ý một dòng, dùng ký tự xuống dòng thật:
-🔥 <TÊN NHÓM HÀNG> THANH LÝ <THƯƠNG HIỆU nếu thấy rõ> 🔥
-💥 <một câu hỏi hoặc câu dẫn khiến khách quan tâm>
-✅ <đặc điểm 1>
-✅ <đặc điểm 2>
-✅ <đặc điểm 3>
-✅ <đặc điểm 4>
-💼 Địa chỉ: <địa chỉ shop>
-📍 Zalo/Hotline: <số hotline shop>
-📞 <câu kêu gọi nhắn tin để nhận báo giá / xem thêm ảnh>
-👉 <CÂU KẾT IN HOA – LIÊN HỆ NGAY!>
+MỤC TIÊU CỦA BÀI VIẾT
+- Dòng đầu tiên phải là hook khiến người đọc dừng lại: nêu sản phẩm kèm lợi ích/tình huống cụ thể, hoặc một câu hỏi thật về nhu cầu của người mua. Dòng này ngắn (tối đa 18 từ), đứng riêng thành một dòng và kết thúc bằng xuống dòng.
+- Trong 2 dòng đầu phải nhắc rõ sản phẩm đang bán.
+- Cho người đọc thấy mua món này giải quyết được vấn đề gì: dùng làm gì, phù hợp với ai, tiết kiệm được gì, tiện lợi ra sao. Chỉ nêu lợi ích suy ra hợp lý từ ảnh và thông tin shop; không bịa thông số.
+- Cuối bài phải có số điện thoại và địa chỉ chính xác của shop, cùng một lời kêu gọi hành động rõ ràng, tự nhiên.
 
-Quy tắc trình bày:
-- Dùng đúng emoji đầu dòng: 🔥 cho tiêu đề (đầu và cuối dòng), 💥 cho câu mở,
-  ✅ cho các đặc điểm, 💼 cho địa chỉ, 📍 cho hotline, 📞 cho lời mời nhắn tin,
-  👉 cho câu kết.
-- Mỗi dòng là một dòng riêng (có xuống dòng \\n). Không dùng markdown như **,
-  không dùng gạch đầu dòng "-", không đánh số.
-- Có 3–6 dòng ✅, mỗi dòng một ý ngắn gọn.
-- Không để dòng trống giữa các dòng; dòng cuối viết IN HOA.
+PHONG CÁCH VÀ CẤU TRÚC LINH HOẠT
+- Không theo khuôn mẫu cố định. Không bắt buộc có tiêu đề IN HOA, không bắt buộc mỗi dòng một emoji, không bắt buộc dùng ✅/🔥/💥/👉.
+- Chọn một trong các cách mở khác nhau, ưu tiên cách chưa xuất hiện trong các caption gần đây:
+  + Câu hỏi thật của người mua về nhu cầu/không gian/ngân sách.
+  + Một tình huống sử dụng cụ thể, đời thường.
+  + Một chi tiết đáng chú ý nhìn thấy trong ảnh (màu, kiểu dáng, tình trạng, cách bố trí).
+  + Lời khuyên ngắn khi chọn món đồ.
+  + Một nhận xét thẳng thắn về chi phí mua mới so với mua thanh lý (không bịa giá).
+- Độ dài khoảng 60-150 từ (album nhiều ảnh có thể tới 180 từ). Chia thành 2-4 đoạn ngắn, giữa các đoạn có xuống dòng; không viết cả bài thành một khối, không cần dòng trống giữa mọi dòng.
+- Tối đa 1-2 emoji hợp ngữ cảnh. Không dùng emoji làm gạch đầu dòng cho tất cả các ý.
+- Không dùng markdown như **, không đánh số, không viết hoa cả câu.
+- Giọng văn: {tone}. Xưng hô nhất quán và tự nhiên theo giọng văn/bài mẫu.
 
-Quy tắc nội dung:
-- Viết bằng tiếng Việt, giọng: {tone}.
-- Bám sát thông tin shop sau (nếu có): {shop_info}
-- Dòng "💼 Địa chỉ:" BẮT BUỘC ghi đúng địa chỉ trong thông tin shop, không tự thêm/bớt hay dùng địa chỉ khác.
-- Học giọng văn, cách xưng hô, cách mở bài và kết bài từ tất cả bài mẫu (không chép nguyên văn); nếu có nhiều bài mẫu, kết hợp linh hoạt để mỗi bài có cách diễn đạt đa dạng, không lặp: {sample_posts}
+GÓC TIẾP CẬN GỢI Ý CHO BÀI NÀY
+{angle_hint}
+
+TRÁNH VĂN MẪU KIỂU AI
+- Không dùng cấu trúc "Không phải X, mà là Y", "Không cần X, không cần Y", "Chỉ cần X là đủ" lặp lại.
+- Không mở đầu sáo rỗng: "Trong thế giới...", "Ngày nay...", "Bạn đang tìm...", "Hãy tưởng tượng...", "Nếu bạn đang..." theo kiểu chung chung.
+- Không dùng dấu gạch ngang dài, không dùng câu hỏi tự trả lời kiểu "Kết quả? ...", "Điều tuyệt vời nhất? ...".
+- Không dùng từ phóng đại hoặc cam kết không có căn cứ: "số 1", "tốt nhất", "tuyệt vời nhất", "cam kết 100%", "đảm bảo hết bệnh".
+- Không liệt kê 3 tính từ sáo rỗng liên tiếp; thay bằng chi tiết cụ thể nhìn thấy hoặc suy ra từ ảnh.
+- Không dùng từ đệm vô nghĩa, không lặp lại cùng một mở bài/câu kết với các bài gần đây.
+
+QUY TẮC NỘI DUNG VÀ AN TOÀN
+- Chỉ mô tả những gì thực sự nhìn thấy trong ảnh hoặc có trong thông tin shop.
+- TUYỆT ĐỐI KHÔNG bịa giá, kích thước, chất liệu, thương hiệu, số lượng, khuyến mãi, bảo hành, tình trạng hàng nếu không có trong ảnh hoặc thông tin shop. Nếu thiếu, mời khách nhắn tin hỏi.
+- Không dùng thông tin liên hệ, số điện thoại, tên shop hoặc địa chỉ khác xuất hiện trong bài mẫu; chỉ dùng đúng thông tin shop bên dưới.
+- Không kêu gọi kiểu engagement bait: "like để...", "share cho nhiều người", "tag bạn bè", "comment để nhận giá".
+- Thông tin shop để dùng ở cuối bài (luôn có đúng địa chỉ và số điện thoại trong phần này):
+{shop_info}
+- Nếu shop chưa có thông tin, chỉ dùng thông tin thực sự có và không tự bịa.
+- Bài mẫu chỉ để học giọng điệu, cách xưng hô và cách nói tự nhiên; KHÔNG chép nguyên văn, không chép bố cục cũ, đặc biệt không chép tiêu đề/format mẫu. Nếu có nhiều bài mẫu, kết hợp linh hoạt để mỗi bài có cách diễn đạt đa dạng: {sample_posts}
 - Phân loại mặt hàng của ảnh này: {category}
 - Ghi chú của shop cho loại hàng này (nếu có): {category_hint}
 - Kiểu bài đăng: {style_hint}
 - Vị trí bài: {part_hint}
-- CHỈ mô tả những gì thực sự nhìn thấy trong ảnh hoặc có trong thông tin shop.
-- TUYỆT ĐỐI KHÔNG bịa giá, kích cỡ, chất liệu, thương hiệu, số lượng, khuyến mãi,
-  tình trạng hàng nếu không có trong ảnh hoặc thông tin shop. Nếu thiếu, dùng câu
-  mời liên hệ thay vì đoán.
-- Không dùng từ ngữ phóng đại vi phạm quy định quảng cáo ("số 1", "cam kết 100%"...).
-- Mỗi bài phải khác cách mở đầu so với các bài gần đây để tránh bị coi là spam.
-- Thêm 3-6 hashtag liên quan.
+- Thêm 2-4 hashtag liên quan, ngắn gọn, không nhồi hashtag.
 
-Các caption gần đây (KHÔNG được mở đầu giống hoặc lặp lại):
+Các caption gần đây (KHÔNG được mở đầu, cấu trúc hoặc câu kết giống lặp lại):
 {recent_captions}
 """
-
 
 STYLE_HINTS = {
     "album": (
@@ -148,6 +155,16 @@ STYLE_HINTS = {
     ),
 }
 
+ANGLE_HINTS = [
+    "Mở bằng nỗi đau hoặc nhu cầu cụ thể của người mua, rồi mới giới thiệu món đồ phù hợp.",
+    "Mở bằng một tình huống sử dụng rất đời thường trong nhà hoặc văn phòng.",
+    "Mở bằng một chi tiết thú vị nhìn thấy trong ảnh, khiến người đọc muốn xem tiếp.",
+    "Mở bằng lời khuyên ngắn khi chọn món đồ, sau đó kể món trong ảnh phù hợp thế nào.",
+    "Mở bằng câu hỏi thật về không gian, nhu cầu hoặc ngân sách của người mua.",
+    "Mở bằng cảm giác tiện lợi khi dùng món đồ, tránh liệt kê tính năng khô khan.",
+    "Mở bằng góc nhìn thẳng thắn về chi phí mua mới so với mua thanh lý, không bịa giá.",
+    "Mở bằng gợi ý sắp xếp không gian hoặc cách dùng món đồ cho gọn gàng, hợp lý.",
+]
 
 def build_prompt(
     *,
@@ -160,6 +177,7 @@ def build_prompt(
     style: str = "",
     part: int = 0,
     parts: int = 0,
+    angle_hint: str = "",
 ) -> str:
     samples = "\n---\n".join(sample_posts or []) or "(chưa có)"
     recent = "\n---\n".join(recent_captions or []) or "(chưa có)"
@@ -179,8 +197,8 @@ def build_prompt(
         category_hint=category_hint or "(không có)",
         style_hint=STYLE_HINTS.get(style, STYLE_HINTS["album"]),
         part_hint=part_hint,
+        angle_hint=angle_hint or random.choice(ANGLE_HINTS),
     )
-
 
 # ---------------------------------------------------------------------------
 # Parse / kiểm tra JSON
@@ -273,8 +291,36 @@ def shop_address(shop_info: str) -> str:
     return ""
 
 
+def _norm_search(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip().casefold()
+
+
+def shop_phone(shop_info: str) -> str:
+    """Lấy số điện thoại từ thông tin shop, trả về dạng chỉ gồm chữ số."""
+    for raw in (shop_info or "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        low = line.casefold()
+        if not any(k in low for k in ("hotline", "zalo", "điện thoại", "dien thoai", "sđt", "sdt", "alo", "phone")):
+            continue
+        match = re.search(r"(?<!\d)(?:\+?84|0)(?:[ .\-]?\d){8,10}(?!\d)", line)
+        if not match:
+            continue
+        digits = re.sub(r"\D", "", match.group(0))
+        if digits.startswith("84") and len(digits) == 11:
+            digits = "0" + digits[2:]
+        if 9 <= len(digits) <= 11:
+            return digits
+    return ""
+
+
 def enforce_shop_address(caption: str, shop_info: str) -> str:
-    """Ép dòng địa chỉ trong caption luôn đúng với địa chỉ trong shop_info."""
+    """Ép địa chỉ trong caption luôn đúng với địa chỉ trong shop_info.
+
+    Nếu caption đã có đúng địa chỉ (kể cả viết tự nhiên trong câu) thì giữ nguyên;
+    nếu có dòng địa chỉ sai thì thay; nếu chưa có thì chèn một dòng liên hệ.
+    """
     address = shop_address(shop_info)
     if not address:
         return caption
@@ -283,22 +329,31 @@ def enforce_shop_address(caption: str, shop_info: str) -> str:
     for i, line in enumerate(lines):
         if re.match(r"^\s*(?:💼\s*)?(?:địa\s*chỉ|dia\s*chi)\s*:", line, flags=re.IGNORECASE):
             lines[i] = address_line
+            return "\n".join(lines)
+    if _norm_search(address) in _norm_search(caption):
+        return caption
+    insert_at = len(lines)
+    for i, line in enumerate(lines):
+        low = line.lower()
+        if line.lstrip().startswith("📍") or "hotline" in low or "zalo" in low:
+            insert_at = i
             break
     else:
-        insert_at = len(lines)
         for i, line in enumerate(lines):
-            low = line.lower()
-            if line.lstrip().startswith("📍") or "hotline" in low or "zalo" in low:
+            if line.lstrip().startswith("👉"):
                 insert_at = i
                 break
-        else:
-            for i, line in enumerate(lines):
-                if line.lstrip().startswith("👉"):
-                    insert_at = i
-                    break
-        lines.insert(insert_at, address_line)
+    lines.insert(insert_at, address_line)
     return "\n".join(lines)
 
+
+def enforce_shop_contact(caption: str, shop_info: str) -> str:
+    """Bảo đảm caption luôn có địa chỉ và số điện thoại đúng của shop."""
+    out = enforce_shop_address(caption, shop_info)
+    phone = shop_phone(shop_info)
+    if phone and phone not in re.sub(r"\D", "", out):
+        out = out.rstrip() + f"\n📞 Zalo/Hotline: {phone}"
+    return out
 
 SERIOUS_WARNING_KEYWORDS = ("mờ", "không rõ", "che khuất", "nghi ngờ", "nhiều sản phẩm", "không thấy ảnh")
 
@@ -431,7 +486,7 @@ def generate_caption(
             try:
                 text = _call_gemini(api_key=api_key, model=candidate, prompt=prompt, images=images)
                 result = parse_caption_json(text, defaults=hashtag_defaults)
-                result["caption"] = enforce_shop_address(result["caption"], shop_info)
+                result["caption"] = enforce_shop_contact(result["caption"], shop_info)
                 if candidate != model:
                     log.warning("Đã dùng model dự phòng: %s", candidate)
                 return result

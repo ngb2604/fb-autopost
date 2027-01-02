@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "list = bài hẹn giờ, page = thông tin Page, posts = bài trên Page, feed = feed công khai, post = chi tiết 1 bài, edit = sửa caption, delete = xóa"
+        description: "list = bài hẹn giờ, page = thông tin Page, posts = bài trên Page, feed = feed công khai, post = chi tiết 1 bài, edit = sửa caption, delete = xóa, reschedule = dời lịch các bài hẹn giờ"
         type: choice
         options:
           - list
@@ -15,6 +15,7 @@ on:
           - post
           - edit
           - delete
+          - reschedule
         default: list
       post_id:
         description: "ID bài (dùng cho action=post, edit hoặc delete)"
@@ -26,6 +27,16 @@ on:
         type: string
         required: false
         default: ""
+      time_windows:
+        description: "Khung giờ mới cách nhau bằng dấu phẩy (action=reschedule)"
+        type: string
+        required: false
+        default: "12:00,20:30"
+      posts_per_day:
+        description: "Số bài mỗi ngày (action=reschedule)"
+        type: string
+        required: false
+        default: "2"
 
 permissions:
   contents: read
@@ -50,4 +61,4 @@ jobs:
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
           FB_GRAPH_VERSION: ${{ vars.FB_GRAPH_VERSION || 'v26.0' }}
         run: |
-          python scripts/fb_ops.py --action "${{ inputs.action }}" --post-id "${{ inputs.post_id }}" --message-b64 "${{ inputs.message_b64 }}"
+          python scripts/fb_ops.py --action "${{ inputs.action }}" --post-id "${{ inputs.post_id }}" --message-b64 "${{ inputs.message_b64 }}" --time-windows "${{ inputs.time_windows }}" --posts-per-day "${{ inputs.posts_per_day }}"

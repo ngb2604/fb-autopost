@@ -13,6 +13,10 @@ from zoneinfo import ZoneInfo
 
 from .config import FB_MAX_AHEAD_SECONDS, FB_MIN_LEAD_SECONDS
 
+# Hai bài trong cùng ngày phải cách nhau ít nhất 60 phút, kể cả khi
+# khung giờ trùng với bài đã được xếp lịch trước đó.
+MIN_GAP_SECONDS = 60 * 60
+
 
 def parse_hhmm(value: str) -> time:
     hh, mm = value.strip().split(":")
@@ -85,6 +89,8 @@ def build_slots(
     - Khung giờ phải cách hiện tại ít nhất 15 phút và không quá 29 ngày
       (giới hạn của Facebook).
     - Chỉ xếp trong `horizon_days` ngày tới.
+    - Mỗi khung giờ mới phải cách mọi bài đã có (`taken`) và mọi khung
+      giờ vừa xếp ít nhất 60 phút, tránh trùng giờ hoặc sát nhau.
     - `rng` cho phép tái lập kết quả trong test.
     """
     rng = rng or random.Random()
@@ -102,6 +108,7 @@ def build_slots(
         used[day_key(dt, tz)] = used.get(day_key(dt, tz), 0) + 1
 
     slots: list[datetime] = []
+    occupied = [dt.astimezone(timezone.utc) for dt in taken]
     start_day = now.astimezone(tz).date()
     for offset in range(max(1, int(horizon_days))):
         if len(slots) >= count:
@@ -119,10 +126,11 @@ def build_slots(
 
             if slot < earliest or slot > latest:
                 continue
-            if any(abs((slot - other).total_seconds()) < 300 for other in slots):
-                continue  # hai bài sát nhau quá 5 phút -> dời bài sau
+            if any(abs((slot - other).total_seconds()) < MIN_GAP_SECONDS for other in occupied):
+                continue  # trùng/qua gần khung giờ đã có -> bỏ qua khung này
 
             slots.append(slot)
+            occupied.append(slot)
             used[local_day] = used.get(local_day, 0) + 1
 
     return slots

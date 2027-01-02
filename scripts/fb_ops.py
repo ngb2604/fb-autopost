@@ -18,6 +18,11 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+from worker.scheduler import build_slots
+
 GRAPH = "https://graph.facebook.com"
 VN = timezone(timedelta(hours=7))
 
@@ -41,13 +46,86 @@ def _delete(path: str, token: str) -> dict:
     return data
 
 
-def _edit_message(path: str, message: str, token: str) -> dict:
+def _post_form(path: str, data: dict, token: str) -> dict:
+    body = {**data, "access_token": token}
     with httpx.Client(timeout=60) as client:
-        r = client.post(f"{GRAPH}/{path}", data={"message": message, "access_token": token})
-    data = r.json() if r.content else {}
+        r = client.post(f"{GRAPH}/{path}", data=body)
+    payload = r.json() if r.content else {}
     if r.status_code >= 400:
-        raise SystemExit(f"Graph API lỗi {r.status_code}: {data}")
-    return data
+        raise SystemExit(f"Graph API lỗi {r.status_code}: {payload}")
+    return payload
+
+
+def _edit_message(path: str, message: str, token: str) -> dict:
+    return _post_form(path, {"message": message}, token)
+
+
+def reschedule_posts(
+    version: str,
+    page_id: str,
+    token: str,
+    time_windows: list[str],
+    posts_per_day: int,
+) -> int:
+    """Dời toàn bộ bài đang hẹn giờ sang các khung giờ mới, theo thứ tự cũ."""
+    data = _get(
+        f"{version}/{page_id}/scheduled_posts",
+        {
+            "fields": "id,message,scheduled_publish_time,created_time",
+            "limit": 100,
+        },
+        token,
+    )
+    posts = sorted(
+        data.get("data") or [],
+        key=lambda p: int(p.get("scheduled_publish_time") or 0),
+    )
+    if not posts:
+        print("Không có bài nào đang hẹn giờ để dời.")
+        return 0
+    now = datetime.now(timezone.utc)
+    slots = build_slots(
+        now=now,
+        posts_per_day=max(1, int(posts_per_day)),
+        time_windows=time_windows,
+        jitter_minutes=0,
+        timezone_name="Asia/Ho_Chi_Minh",
+        horizon_days=30,
+        taken=[],
+        count=len(posts),
+    )
+    if len(slots) < len(posts):
+        raise SystemExit(
+            f"Không đủ khung giờ trống: cần {len(posts)}, tính được {len(slots)}"
+        )
+    print(f"Dời {len(posts)} bài sang khung giờ mới:")
+    failed = 0
+    for post, slot in zip(posts, slots):
+        post_id = str(post.get("id"))
+
+        def ts(value: int | float) -> str:
+            return datetime.fromtimestamp(int(value), tz=timezone.utc).astimezone(VN).strftime(
+                "%d/%m/%Y %H:%M"
+            )
+
+        old_ts = int(post.get("scheduled_publish_time") or 0)
+        new_ts = int(slot.timestamp())
+        try:
+            res = _post_form(
+                f"{version}/{post_id}",
+                {"scheduled_publish_time": new_ts},
+                token,
+            )
+        except SystemExit as exc:
+            failed += 1
+            print(f"LỖI {post_id}: {exc}")
+            continue
+        print(f"OK {post_id} | {ts(old_ts)} -> {ts(new_ts)} | {res}")
+    if failed:
+        print(f"Có {failed}/{len(posts)} bài dời lịch thất bại.")
+        return 1
+    print("Đã dời lịch xong toàn bộ.")
+    return 0
 
 
 def photo_count(post: dict) -> int:
@@ -143,11 +221,13 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--action",
-        choices=["list", "delete", "edit", "page", "posts", "feed", "post"],
+        choices=["list", "delete", "edit", "reschedule", "page", "posts", "feed", "post"],
         default="list",
     )
     parser.add_argument("--post-id", default="")
     parser.add_argument("--message-b64", default="")
+    parser.add_argument("--time-windows", default="12:00,20:30")
+    parser.add_argument("--posts-per-day", type=int, default=2)
     args = parser.parse_args()
 
     page_id = (os.getenv("FB_PAGE_ID") or "").strip()
@@ -179,6 +259,13 @@ def main() -> int:
         res = _edit_message(f"{version}/{args.post_id}", message, token)
         print(f"Đã sửa caption {args.post_id}: {res}")
         return 0
+    if args.action == "reschedule":
+        windows = [w.strip() for w in args.time_windows.split(",") if w.strip()]
+        if not windows:
+            raise SystemExit("Thiếu --time-windows, ví dụ 12:00,20:30")
+        return reschedule_posts(
+            version, page_id, token, windows, max(1, int(args.posts_per_day))
+        )
 
     data = _get(
         f"{version}/{page_id}/scheduled_posts",

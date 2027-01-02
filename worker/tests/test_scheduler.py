@@ -143,6 +143,47 @@ def test_jitter_trong_gioi_han_va_tai_lap_duoc():
         assert delta_min <= 10
 
 
+def test_khong_xep_trung_khung_gio_da_co_bai():
+    now = vn(2026, 11, 14, 0, 0)
+    taken = [vn(2026, 11, 14, 20, 30)]
+    slots = build_slots(
+        now=now,
+        posts_per_day=2,
+        time_windows=["12:00", "20:30"],
+        jitter_minutes=0,
+        timezone_name="Asia/Ho_Chi_Minh",
+        horizon_days=2,
+        taken=taken,
+        count=3,
+        rng=random.Random(9),
+    )
+    # Ngày 14 còn trống 12:00, không được xếp thêm quanh 20:30.
+    day14 = [s.astimezone(VN) for s in slots if s.astimezone(VN).date() == taken[0].date()]
+    assert [s.strftime("%H:%M") for s in day14] == ["12:00"]
+    local = [s.astimezone(VN) for s in slots]
+    for i, a in enumerate(local):
+        for b in local[i + 1:]:
+            assert abs((a - b).total_seconds()) >= 60 * 60
+
+
+def test_khong_hai_bai_sat_nhau_khi_da_co_bai_cung_khung():
+    now = vn(2026, 11, 14, 0, 0)
+    taken = [vn(2026, 11, 14, 12, 5)]
+    slots = build_slots(
+        now=now,
+        posts_per_day=2,
+        time_windows=["12:00", "20:30"],
+        jitter_minutes=0,
+        timezone_name="Asia/Ho_Chi_Minh",
+        horizon_days=1,
+        taken=taken,
+        count=2,
+        rng=random.Random(1),
+    )
+    assert len(slots) == 1
+    assert slots[0].astimezone(VN).strftime("%H:%M") == "20:30"
+
+
 def test_coverage_days():
     assert coverage_days(approved_count=6, posts_per_day=3, scheduled_count=0, timezone_name="Asia/Ho_Chi_Minh") == 2.0
     assert coverage_days(approved_count=0, posts_per_day=3, scheduled_count=1, timezone_name="Asia/Ho_Chi_Minh") == 0.3

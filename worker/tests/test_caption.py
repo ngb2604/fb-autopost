@@ -11,11 +11,13 @@ from worker.caption import (
     CaptionError,
     build_prompt,
     enforce_shop_address,
+    enforce_shop_contact,
     needs_manual_review,
     normalize_hashtags,
     parse_caption_json,
     prepare_image,
     shop_address,
+    shop_phone,
 )
 
 GOOD = """
@@ -124,15 +126,29 @@ def test_prompt_mac_dinh_la_album():
     assert "lô nhiều ảnh" in p
 
 
-def test_prompt_co_bo_cuc_emoji_va_xuong_dong():
+def test_prompt_sang_tao_khong_khuon_mau_cu():
     p = build_prompt(
         tone="", shop_info="", sample_posts=None, recent_captions=None,
-        category_name="Ghế văn phòng", style="album",
+        category_name="Ghế văn phòng", style="album", angle_hint="Góc thử nghiệm",
     )
-    for symbol in ("🔥", "💥", "✅", "💼", "📍", "📞", "👉"):
-        assert symbol in p
-    assert "xuống dòng" in p
-    assert "Địa chỉ" in p and "Hotline" in p
+    assert "hook" in p.lower()
+    assert "sản phẩm" in p and "vấn đề" in p
+    assert "số điện thoại" in p and "địa chỉ" in p
+    assert "Không theo khuôn mẫu cố định" in p
+    assert "BỐ CỤC BẮT BUỘC" not in p
+    assert "🔥 <TÊN NHÓM HÀNG>" not in p
+    assert "Góc thử nghiệm" in p
+    assert "TRÁNH VĂN MẪU KIỂU AI" in p
+
+
+def test_prompt_co_nhieu_goc_tiep_can_khac_nhau():
+    p = build_prompt(
+        tone="thân thiện", shop_info="Shop A", sample_posts=None,
+        recent_captions=["Bài cũ"], category_name="Ghế văn phòng",
+    )
+    assert "GÓC TIẾP CẬN" in p
+    assert "Bài cũ" in p
+    assert "KHÔNG được mở đầu" in p
 
 
 def test_prompt_bao_vi_tri_bai_khi_chia_2():
@@ -184,6 +200,31 @@ def test_enforce_shop_address_chen_neu_thieu():
 def test_enforce_shop_address_giu_nguyen_khi_khong_co_dia_chi():
     caption = "🔥 TIÊU ĐỀ 🔥\n💼 Địa chỉ: chỗ cũ"
     assert enforce_shop_address(caption, "Shop A, 0912") == caption
+
+
+def test_enforce_shop_address_khong_nhan_doi_khi_da_viet_trong_cau():
+    caption = "Ghé 34B Đại Từ, Hà Nội xem thử nhé.\n📞 0973807223"
+    out = enforce_shop_address(caption, "Kho: 34B Đại Từ, Hà Nội")
+    assert out == caption
+
+
+def test_shop_phone_lay_tu_shop_info():
+    info = "Kho: 34B Đại Từ, Hà Nội\nZalo/Hotline: 0973807223 — hỗ trợ gọi xe"
+    assert shop_phone(info) == "0973807223"
+    assert shop_phone("Không có số") == ""
+
+
+def test_enforce_shop_contact_them_sdt_neu_thieu():
+    info = "Kho: 34B Đại Từ, Hà Nội\nZalo/Hotline: 0973807223"
+    out = enforce_shop_contact("Ghế xoay còn đẹp, ghé kho xem thử.", info)
+    assert "34B Đại Từ, Hà Nội" in out
+    assert "0973807223" in out
+
+
+def test_enforce_shop_contact_giu_nguyen_khi_du_thong_tin():
+    info = "Kho: 34B Đại Từ, Hà Nội\nZalo/Hotline: 0973807223"
+    caption = "Ghé 34B Đại Từ, Hà Nội xem thử nhé.\nZalo: 0973 807 223"
+    assert enforce_shop_contact(caption, info) == caption
 
 
 def test_prepare_image_resize_va_xoay():
